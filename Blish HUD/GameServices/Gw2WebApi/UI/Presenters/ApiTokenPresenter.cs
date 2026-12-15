@@ -82,7 +82,7 @@ namespace Blish_HUD.Gw2WebApi.UI.Presenters {
         }
 
         protected override void UpdateView() {
-            if (_tokenInfo == null) return;
+            if (_tokenInfo == null || _accountInfo == null || _characters == null) return;
 
             this.View.TokenInfo     = _tokenInfo;
             this.View.AccountInfo   = _accountInfo;
