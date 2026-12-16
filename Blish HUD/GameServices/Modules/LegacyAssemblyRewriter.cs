@@ -46,14 +46,16 @@ namespace Blish_HUD.Modules {
             private static byte[] GetHostAssembly(string name) {
                 var loaded = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase));
 
-                if (!string.IsNullOrEmpty(loaded?.Location)) {
+                if (!string.IsNullOrEmpty(loaded?.Location) && File.Exists(loaded.Location)) {
                     return File.ReadAllBytes(loaded.Location);
                 }
 
-                // Framework facades such as mscorlib only load once something references them
+                // Framework facades such as mscorlib only load once something references them.
+                // Costura-embedded assemblies are still listed here but aren't on disk.
                 string frameworkPath = (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string)?
                                        .Split(Path.PathSeparator)
-                                       .FirstOrDefault(path => string.Equals(Path.GetFileNameWithoutExtension(path), name, StringComparison.OrdinalIgnoreCase));
+                                       .FirstOrDefault(path => string.Equals(Path.GetFileNameWithoutExtension(path), name, StringComparison.OrdinalIgnoreCase)
+                                                            && File.Exists(path));
 
                 if (frameworkPath != null) return File.ReadAllBytes(frameworkPath);
 
