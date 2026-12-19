@@ -359,6 +359,8 @@ namespace Blish_HUD.Controls {
                 if (previousLocation.X + _size.X != _location.X + _size.X)
                     OnPropertyChanged(nameof(this.Right));
 
+                InvalidateMouseHitTest();
+
                 OnMoved(new MovedEventArgs(previousLocation, _location));
             }
         }
@@ -434,6 +436,8 @@ namespace Blish_HUD.Controls {
                     OnPropertyChanged(nameof(this.Bottom), true);
                 if (_location.X + previousSize.X != _location.X + _size.X)
                     OnPropertyChanged(nameof(this.Right), true);
+
+                InvalidateMouseHitTest();
 
                 OnResized(new ResizedEventArgs(previousSize, _size));
 
@@ -609,6 +613,8 @@ namespace Blish_HUD.Controls {
             get => _visible;
             set {
                 if (SetProperty(ref _visible, value)) {
+                    InvalidateMouseHitTest(!_visible);
+
                     if (_visible) {
                         OnShown(EventArgs.Empty);
                     } else {
@@ -641,8 +647,21 @@ namespace Blish_HUD.Controls {
                     if (this.Parent == null || !this.Parent.AddChild(this)) {
                         _parent = null;
                     }
+
+                    InvalidateMouseHitTest(_parent == null);
                 }
             }
+        }
+        
+        private void InvalidateMouseHitTest(bool released = false) {
+            var mouse = Input?.Mouse;
+            if (mouse == null) return;
+
+            if (released) {
+                mouse.ReleaseActiveControlWithin(this);
+            }
+
+            mouse.InvalidateActiveControl();
         }
 
         protected int _zIndex = 5;

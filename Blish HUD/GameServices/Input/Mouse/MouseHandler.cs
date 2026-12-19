@@ -68,6 +68,10 @@ namespace Blish_HUD.Input {
         private bool           _hudFocused;
         private MouseEventArgs _mouseEvent;
 
+        // Set when a control is shown, hidden, moved, resized or reparented. The control
+        // under a stationary cursor may have changed, so the next update hit-tests again.
+        private bool _activeControlStale;
+
         internal MouseHandler() { }
 
         public bool HandleInput(MouseEventArgs mouseEventArgs) {
@@ -151,13 +155,21 @@ namespace Blish_HUD.Input {
                                         rawMouseState.XButton1,
                                         rawMouseState.XButton2);
 
-            // Handle mouse moved
-            if (prevMouseState.Position != this.State.Position) {
+            bool mouseMoved = prevMouseState.Position != this.State.Position;
+
+            // Hit-test again when the mouse moved or when the UI under it changed.
+            if (mouseMoved || _activeControlStale) {
                 if (this.CursorIsVisible) {
                     this.ActiveControl = GameService.Graphics.SpriteScreen.TriggerMouseInput(MouseEventType.MouseMoved, this.State);
                 }
 
-                this.MouseMoved?.Invoke(this, new MouseEventArgs(MouseEventType.MouseMoved));
+                // Cleared after the hit test so that layout changes made by the
+                // controls' own MouseMoved handlers don't force another pass.
+                _activeControlStale = false;
+
+                if (mouseMoved) {
+                    this.MouseMoved?.Invoke(this, new MouseEventArgs(MouseEventType.MouseMoved));
+                }
             }
 
             // Handle mouse events blocked by the mouse hook
@@ -243,6 +255,19 @@ namespace Blish_HUD.Input {
 
         public void UnsetActiveControl() {
             this.ActiveControl = null;
+        }
+
+        internal void InvalidateActiveControl() {
+            _activeControlStale = true;
+        }
+
+        internal void ReleaseActiveControlWithin(Control control) {
+            for (var current = _activeControl; current != null; current = current.Parent) {
+                if (current == control) {
+                    this.ActiveControl = null;
+                    return;
+                }
+            }
         }
 
         #region Events
